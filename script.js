@@ -1,8 +1,12 @@
 // =========================================================
-// S. KAVIARASAN - PORTFOLIO MAIN SCRIPT 
+// S. KAVIARASAN - PORTFOLIO MAIN SCRIPT
 // =========================================================
 
 document.addEventListener('DOMContentLoaded', () => {
+
+  // --- AUTO FOOTER YEAR ---
+  const yearEl = document.getElementById('year');
+  if (yearEl) yearEl.textContent = new Date().getFullYear();
 
   // --- NAVBAR SCROLL & BACK TO TOP ---
   const navbar = document.getElementById('navbar');
@@ -83,7 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const modals = document.querySelectorAll('.modal');
   openModalBtns.forEach(btn => btn.addEventListener('click', () => {
     document.getElementById(btn.getAttribute('data-modal-open')).classList.add('is-open');
-    document.body.style.overflow = 'hidden'; 
+    document.body.style.overflow = 'hidden';
   }));
   closeBtns.forEach(btn => btn.addEventListener('click', () => {
     modals.forEach(modal => modal.classList.remove('is-open'));
@@ -100,13 +104,13 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentIndex = 0;
     const totalImages = images.length;
     let interval;
-    
+
     function updateCarousel() { track.style.transform = `translateX(-${currentIndex * 100}%)`; }
     function nextSlide() { currentIndex = (currentIndex + 1) % totalImages; updateCarousel(); }
     function prevSlide() { currentIndex = (currentIndex - 1 + totalImages) % totalImages; updateCarousel(); }
     function startAutoSlide() { clearInterval(interval); interval = setInterval(nextSlide, 3000); }
     function stopAutoSlide() { clearInterval(interval); }
-    
+
     nextBtn.addEventListener('click', nextSlide);
     prevBtn.addEventListener('click', prevSlide);
     carousel.addEventListener('mouseenter', stopAutoSlide);
@@ -122,7 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const lightboxPrev = document.getElementById('lightboxPrev');
   const lightboxNext = document.getElementById('lightboxNext');
   const carouselImagesToClick = document.querySelectorAll('.carousel-img');
-  const certWrappers = document.querySelectorAll('.js-lightbox-cert'); 
+  const certWrappers = document.querySelectorAll('.js-lightbox-cert');
 
   let currentImageSet = [];
   let currentImageIndex = -1;
@@ -131,7 +135,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (lightbox) {
       lightbox.classList.remove('is-active');
       document.body.style.overflow = '';
-      setTimeout(() => { if (lightboxImg) lightboxImg.src = ''; }, 300); 
+      setTimeout(() => { if (lightboxImg) lightboxImg.src = ''; }, 300);
       currentImageSet = [];
       currentImageIndex = -1;
     }
@@ -144,6 +148,12 @@ document.addEventListener('DOMContentLoaded', () => {
       closeLightbox();
     }
   };
+
+  window.addEventListener('popstate', () => {
+    if (lightbox && lightbox.classList.contains('is-active')) {
+      closeLightbox();
+    }
+  });
 
   const showImage = (index) => {
     if (currentImageSet.length > 0 && index >= 0 && index < currentImageSet.length) {
@@ -165,7 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (lightbox) {
     carouselImagesToClick.forEach(img => {
       img.addEventListener('click', (e) => {
-        e.stopPropagation(); 
+        e.stopPropagation();
         currentImageSet = Array.from(img.closest('.carousel-track').querySelectorAll('.carousel-img')).map(el => el.src);
         currentImageIndex = currentImageSet.indexOf(img.src);
         window.history.pushState({ isLightboxOpen: true }, '', '#view-image');
@@ -202,7 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const target = +entry.target.getAttribute('data-target');
         const suffix = entry.target.getAttribute('data-suffix') || '';
         let count = 0;
-        const speed = 30; 
+        const speed = 30;
         const inc = target / speed;
 
         const updateCount = () => {
@@ -232,7 +242,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function typeEffect() {
       const currentRole = roles[roleIndex];
-      
+
       if (isDeleting) {
         charIndex--;
       } else {
@@ -240,18 +250,84 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       typeWriterElement.textContent = currentRole.substring(0, charIndex);
-      let typingSpeed = isDeleting ? 50 : 100; 
+      let typingSpeed = isDeleting ? 50 : 100;
 
       if (!isDeleting && charIndex === currentRole.length) {
-        typingSpeed = 2000; 
+        typingSpeed = 2000;
         isDeleting = true;
       } else if (isDeleting && charIndex === 0) {
         isDeleting = false;
         roleIndex = (roleIndex + 1) % roles.length;
-        typingSpeed = 500; 
+        typingSpeed = 500;
       }
       setTimeout(typeEffect, typingSpeed);
     }
     setTimeout(typeEffect, 1000);
   }
+  // --- CONTACT FORM (Web3Forms) ---
+  const contactForm = document.getElementById('contactForm');
+  const formStatus = document.getElementById('formStatus');
+
+  if (contactForm) {
+    contactForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const fields = ['cf-name', 'cf-email', 'cf-subject', 'cf-message'];
+      let isValid = true;
+
+      fields.forEach((id) => {
+        const input = document.getElementById(id);
+        const fieldWrap = input.closest('.form-field');
+        const errorSpan = contactForm.querySelector(`[data-error-for="${id}"]`);
+        const val = input.value.trim();
+
+        fieldWrap.classList.remove('has-error');
+        errorSpan.textContent = '';
+
+        if (!val) {
+          fieldWrap.classList.add('has-error');
+          errorSpan.textContent = 'This field is required.';
+          isValid = false;
+        } else if (id === 'cf-email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+          fieldWrap.classList.add('has-error');
+          errorSpan.textContent = 'Please enter a valid email.';
+          isValid = false;
+        }
+      });
+
+      if (!isValid) return;
+
+      const submitBtn = contactForm.querySelector('button[type="submit"]');
+      const originalBtnHTML = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending...';
+      formStatus.textContent = '';
+
+      try {
+        const formData = new FormData(contactForm);
+        const response = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          body: formData
+        });
+        const result = await response.json();
+
+        if (result.success) {
+          formStatus.textContent = 'Message sent successfully! I will get back to you soon.';
+          formStatus.style.color = 'var(--success)';
+          contactForm.reset();
+        } else {
+          formStatus.textContent = 'Something went wrong. Please try again.';
+          formStatus.style.color = 'var(--error)';
+        }
+      } catch (err) {
+        formStatus.textContent = 'Network error. Please email me directly.';
+        formStatus.style.color = 'var(--error)';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnHTML;
+      }
+    });
+  }
+
+
 });
